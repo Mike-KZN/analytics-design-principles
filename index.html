@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics Design Principles</title>
+<style>
+/* VOICE: practical field guide, calm and exact, a sibling of the Snowflake Reference Architectures page
+   IDEA: a printed standards card deck: every principle is a card you can pull and read
+   PICTURE: the principle board itself, grouped by area, with a detail panel
+   COLOUR and TYPE: same family as the sibling page: white panels, grey ground, one blue accent, system sans
+   LAYOUT: sticky header with views, board left, detail panel right, stacks below 1100px */
+:root{
+  color-scheme:light dark;
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#1b2430; --muted:#5b6675; --line:#dde2e8;
+  --accent:#1f6feb; --accent-soft:#e6efff;
+  --do:#1a7f37; --dont:#cf222e;
+  --a-req:#1f6feb; --a-story:#8250df; --a-visual:#bf3989; --a-interact:#0969da; --a-data:#1a7f37;
+  --a-perf:#9a6700; --a-std:#57606a; --a-ai:#d1242f; --a-life:#116329;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f141a; --panel:#171e26; --ink:#e6edf3; --muted:#9aa6b2; --line:#2a3440;
+  --accent:#58a6ff; --accent-soft:#1b2a3d; --do:#3fb950; --dont:#f85149;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f141a; --panel:#171e26; --ink:#e6edf3; --muted:#9aa6b2; --line:#2a3440;
+    --accent:#58a6ff; --accent-soft:#1b2a3d; --do:#3fb950; --dont:#f85149;
+  }
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 8px 0 0;font-weight:650}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:var(--ink);text-decoration:none;padding:7px 11px;border-radius:8px;font-size:14px}
+nav a.on{background:var(--accent);color:#fff}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+input[type=search],select,button{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:38px}
+button{cursor:pointer}
+input[type=search]{width:220px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:calc(100vh - 62px)}
+main.full{grid-template-columns:minmax(0,1fr)}
+main.full aside{display:none}
+#view{padding:18px 20px 40px;max-width:1240px}
+.summary{color:var(--muted);max-width:860px;margin:0 0 14px}
+.lbl{font-size:12px;color:var(--muted);margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.area{margin-top:22px}
+.area h2{font-size:15px;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.area p{margin:0 0 10px;color:var(--muted);font-size:13.5px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;padding:10px 12px;background:var(--panel);cursor:pointer;transition:box-shadow .15s}
+.card:hover{box-shadow:0 0 0 2px var(--accent-soft)}
+.card.sel{box-shadow:0 0 0 2px var(--accent)}
+.card .id{font-size:11.5px;color:var(--muted)}
+.card .t{font-weight:600;font-size:14px;margin:2px 0 4px}
+.card .r{font-size:13px;color:var(--muted)}
+.card .ex{font-size:11.5px;color:var(--accent);margin-top:6px}
+aside{border-left:1px solid var(--line);background:var(--panel);padding:18px;overflow:auto;position:sticky;top:62px;height:calc(100vh - 62px)}
+aside h2{font-size:17px;margin:4px 0 8px;line-height:1.25}
+aside h3{font-size:12.5px;color:var(--muted);margin:14px 0 4px;font-weight:600}
+aside p{margin:6px 0}
+aside ul{margin:4px 0;padding-left:18px}
+aside li{margin:3px 0}
+.do li::marker{color:var(--do)} .dont li::marker{color:var(--dont)}
+.meta{font-size:12.5px;color:var(--muted)}
+.exbox{background:var(--accent-soft);border-radius:8px;padding:8px 10px;font-size:13.5px}
+.empty{color:var(--muted);padding:20px 0}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:600;background:var(--bg)}
+.sectors{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.sec h2{font-size:16px;margin:0}
+.sec .sub{color:var(--muted);font-size:13px;margin:2px 0 10px}
+.wire{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;background:var(--bg);margin:8px 0}
+.wire .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wire .kpis div,.wire .mid div,.wire .bot{background:var(--panel);border:1px solid var(--line);border-radius:6px;font-size:11.5px;color:var(--muted);padding:6px}
+.wire .kpis div b{display:block;font-size:15px;color:var(--ink)}
+.wire .mid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wire .mid div{height:58px;position:relative;overflow:hidden}
+.wire .mid svg{position:absolute;left:6px;right:6px;bottom:6px;width:calc(100% - 12px);height:30px}
+.sec ul{margin:4px 0 8px;padding-left:18px;font-size:13.5px}
+.sec h3{font-size:12.5px;color:var(--muted);margin:10px 0 2px;font-weight:600}
+.sec p{font-size:13.5px;margin:4px 0}
+.cls{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.cl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.cl h2{font-size:16px;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.cl label{display:flex;gap:8px;padding:5px 0;font-size:14px;cursor:pointer;align-items:flex-start}
+.cl input{margin-top:4px;width:16px;height:16px;flex:none}
+.cl .bar{height:6px;border-radius:3px;background:var(--line);margin:6px 0 8px;overflow:hidden}
+.cl .bar i{display:block;height:100%;background:var(--do)}
+.cl .acts{display:flex;gap:6px;margin-top:8px}
+.about{max-width:760px}
+.about h2{font-size:16px;margin:20px 0 6px}
+.about p,.about li{font-size:15px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:13px}
+footer{font-size:12px;color:var(--muted);margin-top:24px;max-width:860px}
+footer a,.about a,aside a{color:var(--accent)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:1100px){main{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:600px){header{padding:10px 12px;position:static}#view{padding:14px 12px 30px}input[type=search]{width:100%}.sectors,.cls{grid-template-columns:minmax(0,1fr)}
+  .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 12px}.stack td::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Analytics Design Principles</h1>
+  <nav id="nav">
+    <a href="#principles">Principles</a>
+    <a href="#charts">Chart chooser</a>
+    <a href="#sectors">Sector examples</a>
+    <a href="#checklists">Checklists</a>
+    <a href="#about">About</a>
+  </nav>
+  <span class="spacer"></span>
+  <input type="search" id="q" placeholder="Search principles" aria-label="Search principles">
+  <button id="themeBtn" type="button">Dark</button>
+</header>
+<main id="main">
+  <section id="view"><p class="empty">Loading the framework…</p></section>
+  <aside id="side" aria-live="polite"></aside>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const AREA_COL = id => `var(--a-${id})`;
+let D = null;
+const st = {area:null, sector:'', q:'', sel:null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),1600); }
+function setTheme(t){ document.documentElement.dataset.theme=t; $('themeBtn').textContent=t==='dark'?'Light':'Dark'; store('adp-theme',t); }
+
+function view(){ const h=(location.hash||'#principles').slice(1); return ['principles','charts','sectors','checklists','about'].includes(h)?h:'principles'; }
+function route(){
+  const v=view();
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  $('main').classList.toggle('full', v!=='principles');
+  $('q').style.display = v==='principles'?'':'none';
+  ({principles:renderPrinciples,charts:renderCharts,sectors:renderSectors,checklists:renderChecklists,about:renderAbout})[v]();
+  $('view').scrollTop=0;
+}
+function foot(){ const m=D.meta; return `<footer>v${esc(m.version)} · ${esc(m.status)} · last reviewed ${esc(m.last_reviewed)} · ${esc(m.disclaimer)}</footer>`; }
+
+function match(p){
+  if(st.area && p.area!==st.area) return false;
+  if(st.sector && !(p.example && p.example.sector===st.sector)) return false;
+  if(st.q){ const t=(p.title+' '+p.rule+' '+p.why+' '+p.do.join(' ')+' '+p.dont.join(' ')).toLowerCase(); if(!t.includes(st.q)) return false; }
+  return true;
+}
+function renderPrinciples(){
+  const P=D.principles.filter(match);
+  const chips=`<div class="chips"><button class="chip ${!st.area?'on':''}" data-a="">All areas (${D.principles.length})</button>${D.areas.map(a=>`<button class="chip ${st.area===a.id?'on':''}" data-a="${a.id}"><span class="sw" style="background:${AREA_COL(a.id)}"></span> ${esc(a.name)}</button>`).join('')}</div>`;
+  const secs=`<div class="chips"><button class="chip ${!st.sector?'on':''}" data-s="">Any</button>${D.sectors.map(s=>`<button class="chip ${st.sector===s.id?'on':''}" data-s="${s.id}">${esc(s.name)}</button>`).join('')}</div>`;
+  const body=D.areas.map(a=>{
+    const items=P.filter(p=>p.area===a.id); if(!items.length) return '';
+    return `<div class="area"><h2><span class="sw" style="background:${AREA_COL(a.id)}"></span>${esc(a.name)}</h2><p>${esc(a.intro)}</p><div class="grid">${items.map(p=>`
+      <div class="card ${st.sel===p.id?'sel':''}" style="border-left-color:${AREA_COL(p.area)}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.title)}">
+        <div class="id">${esc(p.id)}</div><div class="t">${esc(p.title)}</div><div class="r">${esc(p.rule)}</div>
+        ${p.example?`<div class="ex">Example: ${esc(D.sectors.find(s=>s.id===p.example.sector)?.name||'')}</div>`:''}</div>`).join('')}</div></div>`;
+  }).join('');
+  $('view').innerHTML=`<p class="summary">${esc(D.meta.summary)}</p>
+    <div class="lbl">Area</div>${chips}<div class="lbl">Has a worked example from</div>${secs}
+    ${body||'<p class="empty">No principles match. Clear the search or pick another area.</p>'}${foot()}`;
+  $('view').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{st.area=b.dataset.a||null;renderPrinciples();});
+  $('view').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.sector=b.dataset.s;renderPrinciples();});
+  $('view').querySelectorAll('.card').forEach(c=>{c.onclick=()=>{st.sel=c.dataset.id;renderPrinciples();if(innerWidth<1100)$('side').scrollIntoView({behavior:'smooth'});};c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click();}};});
+  side();
+}
+function side(){
+  const el=$('side'), p=D.principles.find(x=>x.id===st.sel);
+  if(!p){ el.innerHTML=`<h2>Pick a principle</h2><p class="meta">Select a card to read the rule, why it matters, and what to do and avoid.</p><h3>At a glance</h3><p>${D.principles.length} principles in ${D.areas.length} areas, ${D.charts.length} chart choices, ${D.checklists.length} checklists and ${D.sectors.length} sector examples.</p>`; return; }
+  const a=D.areas.find(x=>x.id===p.area), i=D.principles.indexOf(p);
+  const ex=p.example?`<h3>Example: ${esc(D.sectors.find(s=>s.id===p.example.sector)?.name)}</h3><div class="exbox">${esc(p.example.text)}</div>`:'';
+  el.innerHTML=`<p class="meta"><span class="sw" style="background:${AREA_COL(p.area)}"></span> ${esc(a.name)} · ${esc(p.id)}</p>
+    <h2>${esc(p.title)}</h2><p><b>${esc(p.rule)}</b></p>
+    <h3>Why</h3><p>${esc(p.why)}</p>
+    <h3>Do</h3><ul class="do">${p.do.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <h3>Avoid</h3><ul class="dont">${p.dont.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${ex}
+    <p style="display:flex;gap:6px;margin-top:16px"><button id="prev" type="button" ${i===0?'disabled':''}>Previous</button><button id="next" type="button" ${i===D.principles.length-1?'disabled':''}>Next</button><button id="clr" type="button">Close</button></p>`;
+  $('prev').onclick=()=>{st.sel=D.principles[i-1].id;renderPrinciples();};
+  $('next').onclick=()=>{st.sel=D.principles[i+1].id;renderPrinciples();};
+  $('clr').onclick=()=>{st.sel=null;renderPrinciples();};
+}
+function renderCharts(){
+  $('view').innerHTML=`<p class="summary">Start from the question, not the chart. Find the purpose that matches what the reader needs to see.</p>
+  <table class="stack"><thead><tr><th>Question</th><th>Best choice</th><th>Also works</th><th>Avoid</th></tr></thead><tbody>
+  ${D.charts.map(c=>`<tr><td data-l="Question"><b>${esc(c.purpose)}</b></td><td data-l="Best choice">${esc(c.best)}</td><td data-l="Also works">${esc(c.also)}</td><td data-l="Avoid">${esc(c.avoid)}</td></tr>`).join('')}</tbody></table>${foot()}`;
+}
+function spark(seed){ const pts=[...Array(12)].map((_,k)=>{const v=50+30*Math.sin((k+seed)*0.7)+((k*seed*13)%17);return `${(k/11*100).toFixed(1)},${(100-v).toFixed(1)}`;}).join(' '); return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>`; }
+function renderSectors(){
+  $('view').innerHTML=`<p class="summary">The same principles applied to one dashboard in each sector. Layouts are illustrative sketches, not real data.</p><div class="sectors">${D.sectors.map((s,n)=>`
+    <div class="sec" id="sec-${s.id}"><h2>${esc(s.name)}: ${esc(s.example)}</h2><div class="sub">Audience: ${esc(s.audience)}</div>
+      <div class="wire" aria-label="Layout sketch">
+        <div class="kpis">${s.kpis.slice(0,4).map(k=>`<div>${esc(k)}</div>`).join('')}</div>
+        <div class="mid"><div>Trend${spark(n+1)}</div><div>Comparison${spark(n+4)}</div></div>
+        <div class="bot">Detail list for action</div></div>
+      <h3>Decisions it supports</h3><ul>${s.decisions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>KPIs</h3><ul>${s.kpis.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>Layout</h3><ul>${s.layout.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>AI feature</h3><p>${esc(s.ai)}</p>
+      <h3>Watch out</h3><p>${esc(s.watch)}</p></div>`).join('')}</div>${foot()}`;
+}
+function clState(id){ try{ return JSON.parse(store('adp-cl-'+id)||'[]'); }catch(e){ return []; } }
+function renderChecklists(){
+  $('view').innerHTML=`<p class="summary">Tick items as you go. Ticks are kept in this browser only. Copy a checklist as Markdown to paste into a ticket or pull request.</p><div class="cls">${D.checklists.map(c=>{
+    const done=clState(c.id); const pct=Math.round(done.length/c.items.length*100);
+    return `<div class="cl" data-cl="${c.id}"><h2>${esc(c.name)}<span class="meta">${done.length}/${c.items.length}</span></h2><div class="bar"><i style="width:${pct}%"></i></div>
+      ${c.items.map((it,k)=>`<label><input type="checkbox" data-k="${k}" ${done.includes(k)?'checked':''}>${esc(it)}</label>`).join('')}
+      <div class="acts"><button type="button" data-copy="${c.id}">Copy as Markdown</button><button type="button" data-reset="${c.id}">Clear</button></div></div>`;}).join('')}</div>${foot()}`;
+  $('view').querySelectorAll('.cl input').forEach(i=>i.onchange=()=>{ const id=i.closest('.cl').dataset.cl; const s=new Set(clState(id)); const k=+i.dataset.k; i.checked?s.add(k):s.delete(k); store('adp-cl-'+id,JSON.stringify([...s])); renderChecklists(); });
+  $('view').querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{ store('adp-cl-'+b.dataset.reset,'[]'); renderChecklists(); });
+  $('view').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{ const c=D.checklists.find(x=>x.id===b.dataset.copy), done=clState(c.id);
+    const md=`### ${c.name}\n`+c.items.map((it,k)=>`- [${done.includes(k)?'x':' '}] ${it}`).join('\n');
+    try{ await navigator.clipboard.writeText(md); toast('Copied'); }catch(e){ toast('Copy not allowed here'); } });
+}
+function renderAbout(){
+  const m=D.meta;
+  $('view').innerHTML=`<div class="about"><h2>What this is</h2><p>${esc(m.summary)}</p>
+    <h2>How to use it</h2><ol><li>Start with the Requirements checklist before any build.</li><li>Use the principles and chart chooser while designing.</li><li>Run the Design review and Performance checklists before release.</li><li>Add the AI checklist when a dashboard has natural-language query, AI summaries or model scores.</li></ol>
+    <h2>Scope</h2><p>This framework covers how analytics is designed. Platform architecture, AI governance and cost management are covered in the separate platform reference work.</p>
+    <h2>Contributing</h2><p>All content lives in <code>data/framework.json</code>. Each principle is one record:</p>
+    <pre>{"id": "story-01", "area": "story", "title": "…", "rule": "…", "why": "…",
+ "do": ["…"], "dont": ["…"], "example": {"sector": "insurance", "text": "…"}}</pre>
+    <p>Change the record, raise a pull request, and update <code>last_reviewed</code> in <code>meta</code> when a review is done.</p>
+    <h2>Further reading</h2><ul>${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join('')}</ul></div>${foot()}`;
+}
+
+$('q').oninput=e=>{ st.q=e.target.value.trim().toLowerCase(); renderPrinciples(); };
+$('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+const th=store('adp-theme'); if(th) setTheme(th); else $('themeBtn').textContent=(document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches))?'Light':'Dark';
+addEventListener('hashchange',route);
+fetch('data/framework.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(j=>{ D=j; route(); })
+  .catch(()=>{ $('view').innerHTML='<p class="empty">Could not load data/framework.json. Serve this folder over HTTP (for example <code>python -m http.server</code>) or open it on GitHub Pages.</p>'; });
+}
+</script>
+</body>
+</html>
