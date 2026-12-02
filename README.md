@@ -57,6 +57,11 @@ python -m http.server 8000
 
 The `.nojekyll` file tells GitHub Pages to serve the files as they are.
 
+## Licence
+
+- **Content** (principles, checklists, examples, `data/framework.json`, docs): [CC BY 4.0](LICENSE-CONTENT.md)
+- **Code** (`index.html`): [MIT](LICENSE)
+
 ## Disclaimer
 
 This is illustrative guidance, not a design for a specific organisation. Tool-specific notes describe common features; check your own platform's documentation before relying on them.
